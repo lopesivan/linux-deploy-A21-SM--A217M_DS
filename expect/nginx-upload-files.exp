@@ -1,0 +1,48 @@
+#!/usr/bin/expect -f
+
+if {$argc < 1} {
+    puts "Uso: $argv0 <dispositivo>"
+    puts "Ex:  $argv0 RX8N9045ELX"
+    exit 1
+}
+
+set timeout -1
+
+set device  [lindex $argv 0]
+set SDCARD  /sdcard/Download
+set HOME    /home/android
+set NGINX   /home/android/control/nginx
+set BIN     /home/android/bin
+
+spawn adb -s $device shell
+expect "$ "
+send "su\r"
+
+expect "# "
+send "chroot /data/local/mnt /bin/ash\r"
+send "export PATH=/bin:/sbin:/usr/bin:/usr/sbin:\$PATH\r"
+
+send "cd $HOME\r"
+send "mkdir www\r"
+send "echo nginx OK > www/index.html\r"
+
+send "cd /etc/nginx/http.d\r"
+send "cp $SDCARD/default.conf .\r"
+
+send "cd /etc\r"
+send "echo nginx > rc.local\r"
+send "mkdir -p $NGINX\r"
+
+send "cd $NGINX\r"
+send "cp $SDCARD/Makefile.nginx Makefile\r"
+send "mkdir -p $BIN\r"
+
+send "chown -R android:android $HOME\r"
+send "exit\r"
+
+expect "# "
+send "exit\r"
+
+expect "$ "
+send "exit\r"
+expect eof

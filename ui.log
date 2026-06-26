@@ -1,0 +1,41 @@
+[17,182][703,274]              EditText             Pesquisar apps
+[14,291][152,501]              TextView             Aegis
+[152,291][291,501]             TextView             Arquivos
+[291,291][429,501]             TextView             AudioFX
+[429,291][567,501]             TextView             Calculadora
+[567,291][706,501]             TextView             Calendário
+[14,501][152,711]              TextView             Câmera
+[152,501][291,711]             TextView             CamScanner
+[291,501][429,711]             TextView             ChatGPT
+[429,501][567,711]             TextView             Claude
+[567,501][706,711]             TextView             CNH do Brasil
+[14,711][152,921]              TextView             Configurações
+[152,711][291,921]             TextView             Contatos
+[291,711][429,921]             TextView             DeepSeek
+[429,711][567,921]             TextView             e-Título
+[567,711][706,921]             TextView             Gabriel
+[14,921][152,1131]             TextView             Galeria
+[152,921][291,1131]            TextView             GitHub
+[291,921][429,1131]            TextView             Gmail
+[429,921][567,1131]            TextView             Google
+[567,921][706,1131]            TextView             Gravador
+[14,1131][152,1341]            TextView             Linux Deploy
+[152,1131][291,1341]           TextView             Magisk
+[291,1131][429,1341]           TextView             Mensagens
+[429,1131][567,1341]           TextView             Mopria Print
+[567,1131][706,1341]           TextView             Música
+[14,1341][152,1551]            TextView             Navegador
+[152,1341][291,1551]           TextView             PAKO
+[291,1341][429,1551]           TextView             Play Store
+[429,1341][567,1551]           TextView             Porto
+[567,1341][706,1551]           TextView             Relógio
+[14,1551][152,1600]            TextView             Telefone
+[152,1551][291,1600]           TextView             Termux
+[291,1551][429,1600]           TextView             Vivo
+[429,1551][567,1600]           TextView             YouTube
+[0,68][720,1516]               View                 Início
+[25,1386][159,1494]            TextView             Telefone
+[159,1386][293,1494]           TextView             Mensagens
+[293,1386][427,1494]           TextView             Contatos
+[427,1386][561,1494]           TextView             Navegador
+[561,1386][695,1494]           TextView             Câmera

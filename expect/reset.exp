@@ -1,0 +1,32 @@
+#!/usr/bin/expect -f
+
+if {$argc < 1} {
+    puts "Uso: $argv0 <dispositivo>"
+    puts "Ex:  $argv0 RX8N9045ELX"
+    exit 1
+}
+
+set device  [lindex $argv 0]
+set timeout 10
+
+expect "$ "
+send "su\r"
+
+expect "# "
+send "cd /data/data/ru.meefik.linuxdeploy/files\r"
+send "export PATH=\$PATH:/data/data/ru.meefik.linuxdeploy/files/bin\r"
+send "setenforce 0\r"
+send "sh ./cli.sh -p linux stop -u\r"
+send "umount /data/local/testlinux 2>/dev/null\r"
+send "umount /data/local/linux 2>/dev/null\r"
+send "for l in \$(losetup -a | grep '/data/local/linux.img' | cut -d: -f1); do echo detach \$l; losetup -d \$l; done\r"
+send "rm -f /data/local/linux.img\r"
+send "rm -rf /data/local/testlinux\r"
+send "sh ./cli.sh -d -p linux deploy\r"
+send "sh ./cli.sh -p linux status\r"
+send "exit\r"
+
+expect "$ "
+send "exit\r"
+
+expect eof

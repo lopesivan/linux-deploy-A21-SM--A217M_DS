@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="debug_mode" value="false" />
+    <boolean name="telnet_localhost" value="false" />
+    <boolean name="logger" value="false" />
+    <string name="fontsize">10</string>
+    <boolean name="powertrack" value="false" />
+    <string name="language">pt</string>
+    <boolean name="is_telnet" value="false" />
+    <string name="http_conf">A:127.0.0.1 D:*</string>
+    <boolean name="autostart" value="true" />
+    <string name="env_dir">/data/user/0/ru.meefik.linuxdeploy/files</string>
+    <boolean name="wakelock" value="true" />
+    <string name="telnet_port">5023</string>
+    <string name="path"></string>
+    <string name="chroot_dir">/data/local/mnt</string>
+    <boolean name="stealth" value="false" />
+    <string name="theme">dark</string>
+    <string name="repository_url">http://hub.meefik.ru</string>
+    <string name="maxlines">100</string>
+    <boolean name="timestamp" value="true" />
+    <boolean name="wifilock" value="true" />
+    <string name="logfile">/storage/emulated/0/output.log</string>
+    <string name="profile">linux</string>
+    <string name="autostart_delay">30</string>
+    <boolean name="is_http" value="true" />
+    <boolean name="appicon" value="true" />
+    <boolean name="nettrack" value="false" />
+    <string name="http_port">5080</string>
+    <boolean name="screenlock" value="true" />
+    <boolean name="trace_mode" value="false" />
+</map>

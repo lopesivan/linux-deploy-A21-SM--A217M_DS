@@ -1,0 +1,58 @@
+#!/usr/bin/expect -f
+
+if {$argc < 1} {
+    puts "Uso: $argv0 <dispositivo>"
+    puts "Ex:  $argv0 RX8N9045ELX"
+    exit 1
+}
+
+set device  [lindex $argv 0]
+set timeout 10
+
+spawn adb -s $device shell
+
+expect "$ "
+send "su\r"
+
+expect "# "
+
+send "cd /data/data/ru.meefik.linuxdeploy/shared_prefs\r"
+send "export PATH=\$PATH:/data/data/ru.meefik.linuxdeploy/files/bin\r"
+send "pwd\r"
+
+send "cp /sdcard/Download/properties_conf.xml .\r"
+send "cp /sdcard/Download/settings_conf.xml .\r"
+send "ls -l\r"
+send "owner=\$(stat -c '%U:%G' settings_conf.xml)\r"
+send "echo DEBUG: owner=\$owner\r"
+send "chown \$owner settings_conf.xml properties_conf.xml\r"
+send "ls -l\r"
+
+send "cd /data/data/ru.meefik.linuxdeploy/files/config\r"
+send "cp /sdcard/Download/linux.conf .\r"
+send "chown \$owner linux.conf\r"
+send "ls -l\r"
+
+send "cd /data/data/ru.meefik.linuxdeploy/files\r"
+send "cp /sdcard/Download/cli.sh .\r"
+send "cp /sdcard/Download/cli.conf .\r"
+send "chown \$owner cli.conf cli.sh\r"
+send "ls -l\r"
+
+send "cd /sdcard/Download\r"
+send "rm linux.conf\r"
+send "rm properties_conf.xml\r"
+send "rm settings_conf.xml\r"
+send "rm cli.conf\r"
+send "rm cli.sh\r"
+send "ls -l\r"
+
+send "cd /data/data/ru.meefik.linuxdeploy/files\r"
+send "sh ./cli.sh -p linux config -x\r"
+
+send "exit\r"
+
+expect "$ "
+send "exit\r"
+
+expect eof

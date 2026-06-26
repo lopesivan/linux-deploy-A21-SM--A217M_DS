@@ -1,0 +1,29 @@
+#!/usr/bin/expect -f
+
+set timeout -1
+
+spawn env TERM=dumb adb shell -t
+
+expect "$ "
+send "su\r"
+
+expect "# "
+send "chroot /data/local/mnt /bin/ash\r"
+send "export PATH=/bin:/sbin:/usr/bin:/usr/sbin:\$PATH\r"
+send "adduser -h /home/android -s /bin/sh android\r"
+
+expect "New password:"
+send "carioca90\r"
+
+expect "Retype new password:"
+send "carioca90\r"
+
+expect -re {[#~] }
+send "exit\r"
+expect "# "
+send "exit\r"
+expect "$ "
+send "exit\r"
+
+expect eof
+

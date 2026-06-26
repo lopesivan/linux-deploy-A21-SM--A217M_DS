@@ -1,0 +1,22 @@
+#!/usr/bin/expect -f
+
+set timeout -1
+
+spawn adb shell
+
+expect "$ "
+send "su\r"
+
+expect "# "
+send "chroot /data/local/mnt /bin/ash\r"
+send "export PATH=/bin:/sbin:/usr/bin:/usr/sbin:\$PATH\r"
+send "deluser android 2>/dev/null; sed -i '/^android:/d' /etc/shadow\r"
+send "exit\r"
+
+expect "# "
+send "exit\r"
+expect "$ "
+send "exit\r"
+
+expect eof
+

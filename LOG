@@ -1,0 +1,13 @@
+$ adb shell
+a21s:/ $ su
+a21s:/ # chroot /data/local/mnt /bin/ash
+~ # export PATH=/bin:/sbin:/usr/bin:/usr/sbin:$PATH
+~ # passwd
+New password:
+Retype new password:
+passwd: password updated successfully
+~ # /usr/sbin/sshd
+~ #
+a21s:/ # ^D
+a21s:/ $ ^D
+

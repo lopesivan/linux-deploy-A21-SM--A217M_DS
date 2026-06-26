@@ -1,0 +1,44 @@
+#!/usr/bin/expect -f
+
+if {$argc < 1} {
+    puts "Uso: $argv0 <dispositivo>"
+    puts "Ex:  $argv0 RX8N9045ELX"
+    exit 1
+}
+
+set device  [lindex $argv 0]
+set timeout -1
+
+spawn adb -s $device shell
+
+expect "$ "
+send "su\r"
+
+expect "# "
+send "chroot /data/local/mnt /bin/ash\r"
+send "export PATH=/bin:/sbin:/usr/bin:/usr/sbin:\$PATH\r"
+
+send "apk add bash curl tmux neovim\r"
+send "apk add build-base cmake ninja gdb valgrind pkgconf\r"
+send "apk add boost-dev boost1.84-system boost1.84-thread\r"
+send "apk add boost1.84-json boost1.84-program_options\r"
+send "apk add boost1.84-log boost1.84-log_setup\r"
+send "apk add sqlite sqlite-dev\r"
+send "apk add python3 py3-pip py3-virtualenv python3-dev\r"
+send "apk add openjdk25-jdk maven gradle\r"
+send "apk add ffmpeg ffmpeg-dev\r"
+send "apk add gstreamer gstreamer-dev\r"
+send "apk add gst-plugins-base gst-plugins-base-dev\r"
+send "apk add gst-plugins-good gst-plugins-bad\r"
+send "apk add gst-plugins-ugly gst-libav\r"
+send "apk add lua5.4 lua5.4-dev luarocks\r"
+send "apk add git git-daemon\r"
+
+send "exit\r"
+
+expect "# "
+send "exit\r"
+
+expect "$ "
+send "exit\r"
+expect eof

@@ -1,0 +1,337 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# ----------------------------------------------------------------------------
+# deploy.sh — provisionamento automatizado de dispositivo Android via ADB
+#
+# Fluxo completo:
+#   1. Liga a tela e desbloqueia o dispositivo via ADB
+#   2. Instala o Linux Deploy e concede permissão root
+#   3. Configura e monta o sistema Alpine Linux via Linux Deploy
+#   4. Inicia os serviços base e configura SSH (geração de chaves)
+#   5. Reinicia o serviço principal para aplicar configurações
+#   6. Cria usuário android com sudo e configura permissões
+#   7. Instala pacotes APK, copia arquivos de configuração e sobe nginx
+#   8. Instala a chave pública SSH para acesso sem senha
+#
+# Variáveis de ambiente (todas opcionais — defaults abaixo):
+#   MAKEFILE      Makefile de automação ADB   (padrão: Makefile)
+#   PUBKEY        Chave pública SSH a instalar (padrão: id_rsa_celular.pub)
+#   SSH_HOST      Host SSH do dispositivo      (padrão: celular)
+#   SSH_PASS      Senha SSH inicial            (padrão: carioca90)
+#   KNOWN_HOSTS   Arquivo known_hosts local    (padrão: ~/.ssh/known_hosts)
+#
+# Dependências obrigatórias:
+#   make, ssh, ssh-keygen, sshpass, grep, awk, cut
+#
+# Uso:
+#   ./deploy.sh
+#   PUBKEY=~/.ssh/id_ed25519.pub SSH_HOST=galaxyx ./deploy.sh
+# ----------------------------------------------------------------------------
+
+MAKEFILE="${MAKEFILE:-Makefile}"
+PUBKEY="${PUBKEY:-id_rsa_celular.pub}"
+SSH_HOST="${SSH_HOST:-celular}"
+SSH_PASS="${SSH_PASS:-carioca90}"
+KNOWN_HOSTS="${KNOWN_HOSTS:-$HOME/.ssh/known_hosts}"
+
+# ----------------------------------------------------------------------------
+# cores e funções de log
+# ----------------------------------------------------------------------------
+
+RED='\033[0;31m'
+GRN='\033[0;32m'
+YLW='\033[0;33m'
+BLU='\033[0;34m'
+CYN='\033[0;36m'
+BLD='\033[1m'
+RST='\033[0m'
+
+STEP=0
+TOTAL=11
+
+log_step() {
+    STEP=$((STEP + 1))
+    printf "\n${BLD}${BLU}[%s/%s]${RST} ${BLD}%s${RST}\n" "$STEP" "$TOTAL" "$1"
+}
+
+log_ok() { printf "  ${GRN}✓${RST} %s\n" "$1"; }
+log_info() { printf "  ${CYN}→${RST} %s\n" "$1"; }
+log_warn() { printf "  ${YLW}!${RST} %s\n" "$1"; }
+log_err() { printf "  ${RED}✗${RST} %s\n" "$1"; }
+
+die() {
+    log_err "$1"
+    exit 1
+}
+
+# ----------------------------------------------------------------------------
+# trap de erro — mostra linha e comando exato que falhou
+# ----------------------------------------------------------------------------
+
+on_error() {
+    local line="$1"
+    local cmd="$2"
+    printf "\n${RED}${BLD}erro inesperado${RST}\n"
+    log_err "linha $line → $cmd"
+    printf "  dica: verifique se o dispositivo está conectado (adb devices)\n"
+    printf "  dica: verifique se o Makefile possui o target correto\n"
+    exit 1
+}
+
+trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
+
+# ----------------------------------------------------------------------------
+# utilitários
+# ----------------------------------------------------------------------------
+
+# verifica se um target existe no Makefile antes de invocá-lo
+target_exists() {
+    grep -Eq "^[[:space:]]*$1[[:space:]]*:" "$MAKEFILE"
+}
+
+# executa um target do Makefile com validação prévia
+run_make() {
+    local target="$1"
+    target_exists "$target" || die "target '$target' não existe em $MAKEFILE"
+    log_info "make $target"
+    make -f "$MAKEFILE" "$target"
+}
+
+# extrai coordenadas de toque da UI via processa-taps.sh + ui.log
+# arg1: padrão grep (ex: 'Linux Deploy')
+# arg2: label amigável para mensagem de erro
+tap_from_ui() {
+    local pattern="$1"
+    local label="$2"
+
+    [[ -f ui.log ]] || die "ui.log não encontrado — rode 'make ui-info' antes"
+
+    local cmd
+    cmd="$(
+        ./processa-taps.sh <ui.log |
+            grep -E "$pattern" |
+            head -n 1 |
+            cut -d: -f2-
+    )"
+
+    [[ -n "$cmd" ]] || die "elemento '$label' não encontrado na UI — tela correta?"
+
+    log_info "toque → $cmd"
+    sh -c "$cmd"
+}
+
+# sleep com default de 1s — usado entre comandos ADB para aguardar animações
+sleep_small() { sleep "${1:-1}"; }
+
+# aborta se arquivo obrigatório não existir
+require_file() { [[ -f "$1" ]] || die "arquivo obrigatório não encontrado: $1"; }
+
+# aborta se comando obrigatório não estiver no PATH
+require_cmd() { command -v "$1" >/dev/null 2>&1 || die "comando não encontrado: $1 — instale antes de continuar"; }
+
+# ----------------------------------------------------------------------------
+# pré-checagens — falha rápido antes de tocar no dispositivo
+# ----------------------------------------------------------------------------
+
+log_info "verificando pré-requisitos ..."
+
+require_file "$MAKEFILE"
+require_file "$PUBKEY"
+
+for cmd in make ssh ssh-keygen sshpass grep awk cut; do
+    require_cmd "$cmd"
+done
+
+log_ok "pré-requisitos OK"
+printf "  ${CYN}host${RST}     : %s\n" "$SSH_HOST"
+printf "  ${CYN}pubkey${RST}   : %s\n" "$PUBKEY"
+printf "  ${CYN}makefile${RST} : %s\n\n" "$MAKEFILE"
+
+# ----------------------------------------------------------------------------
+# etapa 1 — liga tela
+# aguarda animação de boot da tela antes do próximo comando
+# ----------------------------------------------------------------------------
+
+log_step "Ligando tela"
+run_make onoff-screen
+log_ok "tela ligada"
+sleep_small 1
+
+# ----------------------------------------------------------------------------
+# etapa 2 — desbloqueia
+# swipe-up simula o gesto de unlock; unlock digita o PIN/padrão se necessário
+# ----------------------------------------------------------------------------
+
+log_step "Desbloqueando dispositivo"
+run_make swipe-up
+log_ok "swipe executado"
+sleep_small 1
+
+run_make unlock
+log_ok "dispositivo desbloqueado"
+sleep_small 1
+
+# ----------------------------------------------------------------------------
+# etapa 3 — instala Linux Deploy
+# Linux Deploy é o app que cria e gerencia o container Alpine via chroot
+# o APK deve estar acessível pelo Makefile (adb install ou pm install)
+# ----------------------------------------------------------------------------
+
+log_step "Instalando Linux Deploy"
+run_make install-linux-deploy
+log_ok "Linux Deploy instalado"
+sleep_small 1
+
+# ----------------------------------------------------------------------------
+# etapa 4 — abre Linux Deploy via UI
+# usa uiautomator dump para capturar a tela e localizar o ícone do app
+# ----------------------------------------------------------------------------
+
+log_step "Abrindo Linux Deploy"
+run_make swipe-go-home
+sleep_small 1
+
+log_info "capturando layout da UI (uiautomator dump)"
+run_make ui-info
+sleep_small 2
+
+log_info "localizando e tocando ícone Linux Deploy"
+tap_from_ui 'Linux Deploy' 'Linux Deploy'
+log_ok "Linux Deploy aberto"
+sleep_small 1
+
+# ----------------------------------------------------------------------------
+# etapa 5 — permissão root
+# o SuperSU/Magisk exibe um diálogo de autorização — capturamos e tocamos
+# em "Permitir" via uiautomator para que o Linux Deploy possa usar chroot
+# ----------------------------------------------------------------------------
+
+log_step "Concedendo permissão root ao Linux Deploy"
+run_make ui-info
+sleep_small 2
+
+log_info "localizando botão 'Permitir' no diálogo root"
+tap_from_ui 'Permitir[ ]*:' 'Permitir'
+log_ok "permissão root concedida"
+sleep_small 2
+
+# ----------------------------------------------------------------------------
+# etapa 6 — configura e monta o sistema Alpine
+# 'configure' aplica as configurações do Linux Deploy (distribuição, path etc.)
+# 'montando'  executa o deploy/mount do sistema de arquivos Alpine no chroot
+# ----------------------------------------------------------------------------
+
+log_step "Configurando e montando Alpine Linux"
+run_make configure
+sleep_small 2
+
+if adb shell "su -c 'ls -l /data/local'" | grep -q 'linux.img'; then
+    run_make mount
+    sleep_small 2
+    log_ok "sistema Alpine montado"
+else
+    run_make create_image
+    sleep_small 2
+    log_ok "sistema Alpine montado"
+fi
+
+exit 0
+# ----------------------------------------------------------------------------
+# etapa 7 — inicia serviços base e configura SSH
+# 'start'     inicia o container Alpine (sshd + serviços definidos no deploy)
+# 'status'    confirma que os serviços subiram corretamente
+# 'openssh'   instala/configura openssh-server dentro do Alpine
+# 'sshkeygen' gera par de chaves host (/etc/ssh/ssh_host_*) se não existirem
+# ----------------------------------------------------------------------------
+
+#log_step "Iniciando serviços e configurando SSH"
+#
+#for target in start status; do
+#    run_make "$target"
+#    sleep_small 2
+#done
+log_ok "serviços base iniciados"
+
+for target in openssh sshkeygen; do
+    run_make "$target"
+    sleep_small 2
+done
+log_ok "SSH configurado e chaves de host geradas"
+
+exit 0
+# ----------------------------------------------------------------------------
+# etapa 8 — reinicia para aplicar configurações SSH
+# necessário para que o sshd releia as chaves de host geradas no passo anterior
+# ----------------------------------------------------------------------------
+
+# log_step "Reiniciando serviço principal"
+# for target in stop start; do
+#     run_make "$target"
+#     sleep_small 2
+# done
+# log_ok "serviço reiniciado"
+
+# ----------------------------------------------------------------------------
+# etapa 9 — cria usuário android com sudo
+# 'add-user-android' cria o usuário 'android' dentro do Alpine
+# 'wheel'            adiciona o usuário ao grupo wheel (sudo sem senha)
+# ----------------------------------------------------------------------------
+
+log_step "Criando usuário android e configurando sudo"
+#for target in add-user-android wheel; do
+for target in wheel; do
+    run_make "$target"
+    sleep_small 2
+done
+log_ok "usuário android criado com permissão sudo"
+
+# ----------------------------------------------------------------------------
+# etapa 10 — instala pacotes e sobe nginx
+# 'apk'   instala os pacotes base via apk add (bash, curl, openssh, nginx ...)
+# 'files' copia arquivos de configuração (nginx.conf, .bashrc, .profile ...)
+# 'nginx' habilita e inicia o nginx como servidor HTTP para git e calibre
+# ----------------------------------------------------------------------------
+
+log_step "Instalando pacotes, copiando configs e iniciando nginx"
+for target in apk files nginx; do
+    run_make "$target"
+    sleep_small 2
+done
+log_ok "pacotes instalados e nginx iniciado"
+
+# ----------------------------------------------------------------------------
+# etapa 11 — instala chave pública SSH
+# remove entrada antiga do known_hosts para evitar conflito de fingerprint
+# usa sshpass para autenticar com senha na primeira conexão
+# após isso o acesso passa a ser por chave (sem senha)
+# ----------------------------------------------------------------------------
+
+log_step "Instalando chave SSH pública em ${SSH_HOST}"
+
+log_info "removendo entrada antiga de ${SSH_HOST} em ${KNOWN_HOSTS}"
+ssh-keygen -f "$KNOWN_HOSTS" -R "$SSH_HOST" >/dev/null 2>&1 || true
+
+log_info "copiando ${PUBKEY} → ${SSH_HOST}:~/.ssh/authorized_keys"
+sshpass -p "$SSH_PASS" \
+    ssh -o StrictHostKeyChecking=accept-new "$SSH_HOST" \
+    "mkdir -p ~/.ssh &&
+     chmod 700 ~/.ssh &&
+     cat >> ~/.ssh/authorized_keys &&
+     chmod 600 ~/.ssh/authorized_keys" \
+    <"$PUBKEY"
+
+log_ok "chave SSH instalada — próximos acessos sem senha"
+
+# ----------------------------------------------------------------------------
+# fim
+# ----------------------------------------------------------------------------
+
+printf "\n${BLD}${GRN}✓ deploy concluído com sucesso${RST}\n"
+printf "  host    : ${CYN}%s${RST}\n" "$SSH_HOST"
+printf "  passos  : ${CYN}%s/%s${RST}\n\n" "$STEP" "$TOTAL"
+
+# abre sessão SSH interativa no dispositivo provisionado
+# (exec substitui o processo atual — sem fork extra)
+#exec scp Makefile.provision "$SSH_HOST":Makefile
+exec ssh "$SSH_HOST"

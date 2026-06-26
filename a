@@ -1,0 +1,9 @@
+sudoers
+
+/data/local/mnt/etc
+
+deploy/
+├── lib/
+│   └── android-deploy-lib.sh
+├── installer.sh
+└── configure-installer.sh

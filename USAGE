@@ -1,0 +1,22 @@
+
+$ make install-linux-deploy
+Performing Streamed Install
+Success
+Abra linuxdeploy no CELULAR e de permissao de root ao abrir o programa
+
+
+ 8004  make onoff-screen
+ 8005  make swip-up
+ 8006  make unlock
+ 8007  make swip-go-home
+ 8008  make ui-info
+ 8009  ./processa-taps.sh < ui.log | grep 'Linux Deploy'
+ 8010  adb shell input tap 636 1236
+ 8011  make ui-info
+ 8012  ./processa-taps.sh < ui.log | grep 'Permitir'
+ 8013  adb shell input tap 359 918
+
+
+
+ 8817  make configure
+ 8825  make montando

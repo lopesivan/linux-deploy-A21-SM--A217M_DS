@@ -1,0 +1,182 @@
+FCGI_DIR      := /run/fcgiwrap
+FCGI_SOCK     := $(FCGI_DIR)/fcgi.sock
+FCGIWRAP      := /usr/bin/fcgiwrap
+GIT_BACKEND   := /usr/libexec/git-core/git-http-backend
+GIT_ROOT      := /home/android/www/git
+
+NGINX         := nginx
+NGINX_PID     := /run/nginx/nginx.pid
+NGINX_RUN_DIR := /run/nginx
+NGINX_USER    := nginx
+
+APP_USER      := android
+APP_GROUP     := android
+
+SPAWN_FCGI    := spawn-fcgi
+
+.PHONY: start stop restart status log error test backend conf git-http-backend clean
+
+start:
+	@echo "[fcgiwrap] iniciando..."
+	@mkdir -p $(FCGI_DIR)
+	@if ps | grep '[f]cgiwrap' >/dev/null && [ ! -S $(FCGI_SOCK) ]; then \
+		echo "[fcgiwrap] processo órfão sem socket; reiniciando..."; \
+		pkill fcgiwrap 2>/dev/null || true; \
+		rm -f $(FCGI_SOCK); \
+	fi
+	@if [ ! -S $(FCGI_SOCK) ]; then \
+		HOME=/home/android $(SPAWN_FCGI) \
+			-s $(FCGI_SOCK) \
+			-U $(NGINX_USER) \
+			-G $(NGINX_USER) \
+			-u $(APP_USER) \
+			-g $(APP_GROUP) \
+			$(FCGIWRAP); \
+	else \
+		echo "[fcgiwrap] socket já existe"; \
+	fi
+	@if [ -S $(FCGI_SOCK) ]; then \
+		chmod 660 $(FCGI_SOCK); \
+	else \
+		echo "[erro] socket não criado: $(FCGI_SOCK)"; \
+		exit 1; \
+	fi
+
+	@echo "[nginx] testando configuração..."
+	@$(NGINX) -t
+
+	@echo "[nginx] iniciando..."
+	@mkdir -p $(NGINX_RUN_DIR)
+	@if [ -s $(NGINX_PID) ] && kill -0 "$$(cat $(NGINX_PID))" 2>/dev/null; then \
+		$(NGINX) -s reload; \
+	else \
+		rm -f $(NGINX_PID); \
+		$(NGINX); \
+	fi
+
+stop:
+	@echo "[nginx] parando..."
+	@if [ -s $(NGINX_PID) ] && kill -0 "$$(cat $(NGINX_PID))" 2>/dev/null; then \
+		$(NGINX) -s quit 2>/dev/null || pkill nginx 2>/dev/null || true; \
+	else \
+		pkill nginx 2>/dev/null || true; \
+	fi
+	@rm -f $(NGINX_PID)
+
+	@echo "[fcgiwrap] parando..."
+	@pkill fcgiwrap 2>/dev/null || true
+	@rm -f $(FCGI_SOCK)
+
+hard-reset:
+	@pkill -9 nginx 2>/dev/null || true
+	@pkill -9 fcgiwrap 2>/dev/null || true
+	@rm -rf /run/nginx
+	@rm -rf /run/fcgiwrap
+	@mkdir -p /run/nginx
+	@mkdir -p /run/fcgiwrap
+	@$(MAKE) start
+
+restart: stop start
+
+clean:
+	@rm -f $(FCGI_SOCK)
+	@rm -f $(NGINX_PID)
+
+.PHONY: fcgi-restart hard-restart
+
+fcgi-start:
+	@echo "[fcgiwrap] iniciando..."
+	@mkdir -p $(FCGI_DIR)
+	@rm -f $(FCGI_SOCK)
+	@HOME=/home/android $(SPAWN_FCGI) \
+		-s $(FCGI_SOCK) \
+		-U $(NGINX_USER) \
+		-G $(NGINX_USER) \
+		-u $(APP_USER) \
+		-g $(APP_GROUP) \
+		$(FCGIWRAP)
+	@chmod 660 $(FCGI_SOCK)
+
+fcgi-stop:
+	@echo "[fcgiwrap] parando..."
+	@pkill -9 fcgiwrap 2>/dev/null || true
+	@rm -f $(FCGI_SOCK)
+
+fcgi-restart: fcgi-stop fcgi-start
+
+fcgi-hard-restart:
+	@echo "[fcgiwrap] hard restart..."
+	@pkill -9 fcgiwrap 2>/dev/null || true
+	@rm -rf $(FCGI_DIR)
+	@mkdir -p $(FCGI_DIR)
+	@HOME=/home/android $(SPAWN_FCGI) \
+		-s $(FCGI_SOCK) \
+		-U $(NGINX_USER) \
+		-G $(NGINX_USER) \
+		-u $(APP_USER) \
+		-g $(APP_GROUP) \
+		$(FCGIWRAP)
+	@test -S $(FCGI_SOCK)
+	@chmod 660 $(FCGI_SOCK)
+	@ls -l $(FCGI_SOCK)
+
+hard-restart:
+	@echo "[nginx] hard restart..."
+	@$(NGINX) -s quit 2>/dev/null || true
+	@sleep 1
+	@pkill -9 nginx 2>/dev/null || true
+	@rm -rf /run/nginx
+	@mkdir -p /run/nginx
+	@$(MAKE) fcgi-restart
+	@$(NGINX) -t
+	@$(NGINX)
+	@sleep 1
+	@$(MAKE) status
+
+recover:
+	@$(MAKE) stop
+	@$(MAKE) clean
+	@$(MAKE) hard-reset
+	@$(MAKE) hard-restart
+	@$(MAKE) status
+
+status:
+	@echo
+	@echo "=== nginx ==="
+	@ps | grep '[n]ginx' || echo "nginx parado"
+	@echo
+	@echo "=== fcgiwrap ==="
+	@ps | grep '[f]cgiwrap' || echo "fcgiwrap parado"
+	@echo
+	@echo "=== socket ==="
+	@ls -l $(FCGI_SOCK) 2>/dev/null || echo "socket inexistente"
+	@echo
+	@echo "=== pid ==="
+	@ls -l $(NGINX_PID) 2>/dev/null || echo "pid inexistente"
+
+log:
+	@tail -f /var/log/nginx/error.log
+
+error:
+	@tail -n 100 /var/log/nginx/error.log
+
+conf:
+	@$(NGINX) -t
+	@cat /etc/nginx/http.d/default.conf
+
+backend:
+	@find /usr -name git-http-backend -type f 2>/dev/null
+	@ls -l $(GIT_BACKEND) 2>/dev/null || true
+
+test:
+	@curl -i 'http://127.0.0.1/git/teste.git/info/refs?service=git-upload-pack'
+
+git-http-backend:
+	@REQUEST_METHOD=GET \
+	QUERY_STRING='service=git-upload-pack' \
+	GIT_PROJECT_ROOT=$(GIT_ROOT) \
+	GIT_HTTP_EXPORT_ALL=1 \
+	PATH_INFO=/teste.git/info/refs \
+	$(GIT_BACKEND)
+
+

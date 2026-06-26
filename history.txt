@@ -1,0 +1,104 @@
+localhost:~$ history
+   0 df -h
+   1 la
+   2 ls
+   3 ls -a
+   4 pwd
+   5 cat > .profile
+   6 cat > .bashrc
+   7 ls
+   8 ll
+   9 la
+  10 bash
+  11 ls
+  12 pwd
+  13 ls
+  14 bash
+  15 ls
+  16 ls /
+  17 ls /sdcard_externo/
+  18 su
+  19 ls
+  20 cd /sdcard
+  21 ls
+  22 su
+  23 cd /mnt/
+  24 ls
+  25 cd /
+  26 su
+  27 ls
+  28 pwd
+  29 sudo -s
+  30 su
+  31 apk list --installed
+  32 cd
+  33 bash
+  34 ls
+  35 tar xvzf ssh.tgz
+  36 ls
+  37 rm ssh.tgz
+  38 ls
+  39 find .
+  40 rm ./.ssh/keys/config.d.tgz
+  41 ls
+  42 ssh game
+  43 ping -c 3 game
+  44 ls
+  45 ssh
+  46 ssh dev
+  47 ping -c 3  dev
+  48 sudo ping -c 3  dev
+  49 sudo ssh dev
+  50 sudo ssh ivan@dev
+  51 echo "sudo ssh ivan@dev"  > ssh-dev
+  52 ls
+  53 ls bin/
+  54 ls
+  55 bash
+  56 ls
+  57 git clone https://github.com/lopesivan/estudo-geradores
+  58 ping -c 3 8.8.8.8
+  59 sudo ping -c 3 8.8.8.8
+  60 ls
+  61 bash
+  62 git clone https://github.com/lopesivan/estudo-geradores
+  63 nslookup github.com
+  64 sudo nslookup github.com
+  65 cd
+  66 ls
+  67 git clone https://github.com/lopesivan/estudo-geradores
+  68 sudo git clone https://github.com/lopesivan/estudo-geradores
+  69 ls
+  70 ls estudo-geradores/
+  71 ll
+  72 rm -rf estudo-geradores/
+  73 sudo rm -rf estudo-geradores/
+  74 ls
+  75 ll
+  76 apk search lua
+  77 apk add lua5.4
+  78 su
+  79 sudo apk add bind-tools
+  80 sudo apk add lua5.4 lua5.4-dev luarocks
+  81 apk add build-base
+  82 sudo apk add build-base
+  83 cat > apk-list
+  84 . apk-list
+  85 sudo apk add luarocks
+  86 lua5.4
+  87 df -h
+  88 sudo apk add gstreamer
+  89 sudo apk search gstreamer
+  90 sudo apk sox
+  91 sudo apk add sox
+  92 sudo apk add gst-plugins-base
+  93 sudo apk add gst-plugins-ugly
+  94 sudo apk add gst-plugins-good
+  95 sudo apk add gst-plugins-bad
+  96 history
+  97 sudo apk add ffmpeg
+  98 gcc -v
+  99 df -h
+ 100 history
+localhost:~$
+

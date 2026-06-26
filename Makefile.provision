@@ -1,0 +1,19 @@
+provision:
+	apk update
+	apk add \
+		bash curl openssh tmux \
+		build-base cmake ninja gdb valgrind pkgconf \
+		boost-dev boost1.84-system boost1.84-thread \
+		boost1.84-json boost1.84-program_options \
+		boost1.84-log boost1.84-log_setup \
+		sqlite sqlite-dev \
+		python3 py3-pip py3-virtualenv python3-dev \
+		openjdk25-jdk maven gradle \
+		nginx \
+		ffmpeg ffmpeg-dev \
+		gstreamer gstreamer-dev \
+		gst-plugins-base gst-plugins-base-dev \
+		gst-plugins-good gst-plugins-bad \
+		gst-plugins-ugly gst-libav \
+        lua5.4 lua5.4-dev luarocks \
+		v4l-utils

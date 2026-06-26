@@ -1,0 +1,66 @@
+#!/usr/bin/expect -f
+
+set timeout -1
+
+spawn adb shell
+
+expect "$ "
+send "su\r"
+
+expect "# "
+send "chroot /data/local/mnt /bin/ash\r"
+send "export PATH=/bin:/sbin:/usr/bin:/usr/sbin:\$PATH\r"
+
+send "cd /home/android\r"
+send "mkdir www\r"
+send "echo nginx OK > www/index.html\r"
+
+send "apk add nginx\r"
+send "cd /etc/nginx/http.d\r"
+send "cp /sdcard/Download/default.conf .\r"
+send "cd /etc\r"
+send "echo nginx > rc.local\r"
+send "nginx\r"
+#send "nginx -s reload\r"
+
+send "apk add bash curl openssh tmux \r"
+send "apk add build-base cmake ninja gdb valgrind pkgconf \r"
+send "apk add boost-dev boost1.84-system boost1.84-thread \r"
+send "apk add boost1.84-json boost1.84-program_options \r"
+send "apk add boost1.84-log boost1.84-log_setup \r"
+send "apk add sqlite sqlite-dev \r"
+send "apk add python3 py3-pip py3-virtualenv python3-dev \r"
+send "apk add openjdk25-jdk maven gradle \r"
+send "apk add ffmpeg ffmpeg-dev \r"
+send "apk add gstreamer gstreamer-dev \r"
+send "apk add gst-plugins-base gst-plugins-base-dev \r"
+send "apk add gst-plugins-good gst-plugins-bad \r"
+send "apk add gst-plugins-ugly gst-libav \r"
+send "apk add lua5.4 lua5.4-dev luarocks\r"
+send "apk add apk add fcgiwrap spawn-fcgi\r"
+send "apk add apk add git git-daemon\r"
+
+
+send "mkdir -p /home/android/control/nginx/\r"
+send "cd /home/android/control/nginx\r"
+send "cp /sdcard/Download/Makefile.nginx Makefile\r"
+
+send "mkdir -p /home/android/bin\r"
+send "cd /home/android/bin\r"
+send "cp /sdcard/Download/my-repo.sh .\r"
+send "chmod +x /home/android/bin/my-repo.sh\r"
+
+send "cd /home/android\r"
+send "cp /sdcard/Download/bashrc .bashrc\r"
+send "cp /sdcard/Download/profile .profile\r"
+
+send "chown -R android:android /home/android\r"
+send "exit\r"
+
+expect "# "
+send "exit\r"
+expect "$ "
+send "exit\r"
+
+expect eof
+

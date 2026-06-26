@@ -1,0 +1,67 @@
+#!/usr/bin/expect -f
+
+if {$argc < 1} {
+    puts "Uso: $argv0 <dispositivo>"
+    puts "Ex:  $argv0 RX8N9045ELX"
+    exit 1
+}
+
+set timeout -1
+
+set device  [lindex $argv 0]
+set SDCARD  /sdcard/Download
+set HOME    /home/android
+set NGINX   /home/android/control/nginx
+set BIN     /home/android/bin
+set OWNER  android:android
+
+
+spawn adb -s $device shell
+expect "$ "
+send "su\r"
+
+expect "# "
+send "chroot /data/local/mnt /bin/ash\r"
+send "export PATH=/bin:/sbin:/usr/bin:/usr/sbin:\$PATH\r"
+
+send "mkdir -p $BIN\r"
+send "cd $BIN\r"
+
+send "cp $SDCARD/my-repo.sh .\r"
+send "chmod +x $BIN/my-repo.sh\r"
+
+send "cp $SDCARD/repos-extract.sh .\r"
+send "chmod +x $BIN/repos-extract.sh\r"
+
+send "cp $SDCARD/git-bare-create.sh .\r"
+send "chmod +x $BIN/git-bare-create.sh\r"
+
+send "cp $SDCARD/git-bare-pack-to-sdcard.sh .\r"
+send "chmod +x $BIN/git-bare-pack-to-sdcard.sh\r"
+
+send "cp $SDCARD/mk-repo .\r"
+send "chmod +x $BIN/mk-repo\r"
+
+send "cp $SDCARD/MODEL .\r"
+send "chmod +x $BIN/MODEL\r"
+
+send "cp $SDCARD/my-repo.sh .\r"
+send "chmod +x $BIN/my-repo.sh\r"
+
+send "cp $SDCARD/repos-extract.sh .\r"
+send "chmod +x $BIN/repos-extract.sh\r"
+
+
+send "cd $HOME\r"
+send "cp $SDCARD/bashrc .bashrc\r"
+send "cp $SDCARD/profile .profile\r"
+
+send "chown -R $OWNER $HOME\r"
+send "exit\r"
+
+expect "# "
+send "exit\r"
+
+expect "$ "
+send "exit\r"
+expect eof

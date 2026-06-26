@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="power_trigger"></string>
+    <boolean name="is_pulse" value="false" />
+    <string name="distrib">alpine</string>
+    <string name="user_password">faa79e08</string>
+    <string name="fs_type">ext4</string>
+    <boolean name="is_gui" value="false" />
+    <string name="vnc_display">0</string>
+    <string name="graphics">vnc</string>
+    <string name="x11_display">0</string>
+    <string name="x11_sdl_delay">15</string>
+    <string name="vnc_depth">16</string>
+    <string name="fb_freeze">none</string>
+    <boolean name="is_init" value="true" />
+    <string name="fb_display">0</string>
+    <string name="pulse_host">127.0.0.1</string>
+    <string name="vnc_width">1448</string>
+    <string name="init">run-parts</string>
+    <string name="ssh_port">22</string>
+    <string name="dns"></string>
+    <string name="mounts">/storage/self/primary:/sdcard /storage/6166-6564:/sdcard_externo /product:/opt/product /apex:/opt/apex /system:/opt/system/ /system_ext:/opt/system_ext /vendor:/opt/vendor</string>
+    <string name="target_path">/data/local/linux.img</string>
+    <string name="fb_dev">/dev/graphics/fb0</string>
+    <string name="net_trigger"></string>
+    <string name="source_path">http://dl-cdn.alpinelinux.org/alpine/</string>
+    <string name="vnc_dpi">75</string>
+    <string name="init_user">root</string>
+    <string name="ssh_args"></string>
+    <string name="vnc_height">720</string>
+    <string name="user_name">android</string>
+    <string name="x11_host">127.0.0.1</string>
+    <string name="locale">C</string>
+    <string name="desktop">lxde</string>
+    <boolean name="init_async" value="false" />
+    <boolean name="is_mounts" value="true" />
+    <string name="init_path">/etc/rc.local</string>
+    <string name="privileged_users">android:aid_inet android:aid_sdcard_rw android:aid_graphics</string>
+    <boolean name="is_ssh" value="true" />
+    <string name="fb_args">-dpi 100 -sharevts vt0</string>
+    <string name="include">bootstrap extra/ssh init</string>
+    <string name="vnc_args"></string>
+    <string name="init_level">3</string>
+    <string name="target_type">file</string>
+    <string name="disk_size">20480</string>
+    <boolean name="fb_refresh" value="true" />
+    <string name="suite">latest-stable</string>
+    <string name="fb_input">/dev/input/event0</string>
+    <string name="arch">aarch64</string>
+    <string name="pulse_port">4712</string>
+    <boolean name="x11_sdl" value="false" />
+</map>

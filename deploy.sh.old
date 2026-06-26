@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -e
+
+# ── cores ──────────────────────────────────────────────────────────────────────
+RED='\033[0;31m'
+GRN='\033[0;32m'
+YLW='\033[0;33m'
+BLU='\033[0;34m'
+CYN='\033[0;36m'
+BLD='\033[1m'
+RST='\033[0m'
+
+log_step() { printf "\n${BLD}${BLU}[%s/9]${RST} ${BLD}%s${RST}\n" "$1" "$2"; }
+log_ok() { printf "  ${GRN}✓${RST} %s\n" "$1"; }
+log_info() { printf "  ${CYN}→${RST} %s\n" "$1"; }
+log_warn() { printf "  ${YLW}!${RST} %s\n" "$1"; }
+log_err() { printf "  ${RED}✗${RST} %s\n" "$1"; }
+
+# ── deploy ─────────────────────────────────────────────────────────────────────
+log_step 1 "Ligando tela"
+make onoff-screen
+log_ok "Tela ligada"
+sleep 1
+
+log_step 2 "Deslizando"
+make swipe-up
+log_ok "Swipe executado"
+sleep 1
+
+log_step 3 "Desbloqueando"
+make unlock
+log_ok "Dispositivo desbloqueado"
+sleep 1
+
+log_step 4 "Instalando Linux Deploy"
+make install-linux-deploy
+log_ok "Linux Deploy instalado"
+sleep 1
+
+log_step 5 "Localizando Linux Deploy na tela"
+log_info "Arrastando para encontrar o app..."
+make swipe-go-home
+sleep 1
+log_info "Capturando info da UI..."
+make ui-info
+sleep 2
+log_info "Abrindo aplicação..."
+./processa-taps.sh <ui.log | grep 'Linux Deploy' | cut -d: -f2 | sh
+log_ok "Linux Deploy aberto"
+sleep 1
+
+log_step 6 "Concedendo permissão root"
+log_info "Capturando dialog de permissão..."
+make ui-info
+sleep 2
+./processa-taps.sh <ui.log | grep -E 'Permitir[ ]*:' | cut -d: -f2 | sh
+log_ok "Permissão root concedida"
+sleep 2
+
+log_step 7 "Configurando e montando"
+log_info "Enviando arquivos de configuração..."
+make configure
+sleep 2
+log_info "Montando sistema Linux..."
+make montando
+sleep 2
+log_ok "Sistema montado"
+
+log_step 8 "Iniciando serviços"
+for svc in start status openssh sshkeygen; do
+    log_info "$svc..."
+    make "$svc"
+    sleep 2
+done
+log_ok "Serviços iniciados"
+
+for svc in stop start add-user-android; do
+    log_info "$svc..."
+    make "$svc"
+    sleep 2
+done
+
+ssh-keygen -f '/home/ivan/.ssh/known_hosts' -R 'celular'
+
+# ── sshkeygen (comentado — descomente quando necessário) ───────────────────────
+sshpass -p carioca90 \
+    ssh celular \
+    "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys" \
+    <id_rsa_celular.pub
+
+ssh celular
+
+printf "\n${BLD}${GRN}✓ Deploy concluído com sucesso.${RST}\n\n"
+exit 0
+
+# make desmontando uninstall-linux-deploy home onoff-screen

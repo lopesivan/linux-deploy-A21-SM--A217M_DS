@@ -1,0 +1,26 @@
+# history
+HISTSIZE=1000
+HISTFILESIZE=1000
+HISTFILE=~/.bash_history
+HISTCONTROL=ignoredups:ignorespace
+
+export PATH=$PATH:/home/$(whoami)/bin
+
+# ip
+IP=$(ip addr show wlan0 | awk '/inet / {print $2}' | cut -d/ -f1)
+
+# prompt: duas linhas
+#   terminal++@android:192.168.x.x /path/atual
+#   $
+PS1='\[\033[01;32m\]android\[\e[1;31m\]++\[\e[1;33m\]@\[\033[01;34m\]${IP}\[\033[00m\]: \[\033[01;34m\]\w\[\033[00m\]\n\$ '
+
+export HISTSIZE HISTFILESIZE HISTFILE HISTCONTROL PS1
+
+export PATH=$PATH:/home/$(whoami)/bin
+
+alias la='ls -a'
+alias ll='ls -l'
+
+alias vi='nvim'
+alias v='nvim'
+

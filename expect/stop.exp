@@ -1,0 +1,27 @@
+#!/usr/bin/expect -f
+
+if {$argc < 1} {
+    puts "Uso: $argv0 <dispositivo>"
+    puts "Ex:  $argv0 RX8N9045ELX"
+    exit 1
+}
+
+set device  [lindex $argv 0]
+set timeout 10
+
+spawn adb -s $device shell
+
+
+expect "$ "
+send "su\r"
+
+expect "# "
+send "cd /data/data/ru.meefik.linuxdeploy/files\r"
+send "export PATH=\$PATH:/data/data/ru.meefik.linuxdeploy/files/bin\r"
+send "sh ./cli.sh -p linux stop\r"
+send "exit\r"
+
+expect "$ "
+send "exit\r"
+
+expect eof
